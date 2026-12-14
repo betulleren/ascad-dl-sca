@@ -3,11 +3,11 @@ import argparse
 import numpy as np
 import matplotlib.pyplot as plt
 import tensorflow as tf
-from sklearn.preprocessing import StandardScaler
 
 from src.data_loader import load_ascad
 from src.metrics import compute_mean_key_rank
 from src.models import build_mlp_best
+from src.preprocessing import flatten_for_mlp, scale_traces
 
 
 def set_seeds(seed: int = 42) -> None:
@@ -25,6 +25,7 @@ def main() -> None:
         help="Farklı bir saldırı seti (ör. data/ASCAD_desync50.h5) test edilecekse belirtin.",
     )
     parser.add_argument("--leakage-model", type=str, default="id", choices=["id", "hw"])
+    parser.add_argument("--scaler-type", type=str, default="standard")
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--batch-size", type=int, default=200)
     parser.add_argument("--lr", type=float, default=1e-5)
@@ -48,9 +49,11 @@ def main() -> None:
         )
 
     # 2. Yalnızca Profiling verisine fit et (data leakage önlemi)
-    scaler = StandardScaler()
-    X_prof_scaled = scaler.fit_transform(X_prof)
-    X_attack_scaled = scaler.transform(X_attack)
+    X_prof_scaled, X_attack_scaled, _ = scale_traces(
+        X_prof, X_attack, scaler_type=args.scaler_type
+    )
+    X_prof_scaled = flatten_for_mlp(X_prof_scaled)
+    X_attack_scaled = flatten_for_mlp(X_attack_scaled)
 
     # 3. Model kurulumu ve eğitimi
     model = build_mlp_best(
@@ -91,7 +94,7 @@ def main() -> None:
     file_name = args.output_name or f"mlp_{args.leakage_model}_{default_tag}_ep{args.epochs}_rank.png"
     out_path = results_dir / file_name
 
-    y_top = 260 if num_classes == 256 else 260
+    y_top = 260
     x_axis = np.arange(1, len(mean_ranks) + 1)
     plt.figure(figsize=(8, 4.5))
     plt.plot(x_axis, mean_ranks, label="Mean Key Rank", linewidth=1.8)
