@@ -1,0 +1,21 @@
+# Büyük veri setleri ve eğitilmiş model ağırlıkları
+data/
+models/
+*.h5
+*.keras
+
+# Python ve derlenmiş bayt kodları
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Sanal ortam ve editör/notebook geçici dosyaları
+venv/
+.venv/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
