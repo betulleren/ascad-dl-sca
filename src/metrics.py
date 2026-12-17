@@ -73,7 +73,8 @@ def compute_key_rank_curve(
     ranks = np.empty(n_traces, dtype=np.float64)
 
     for t in range(n_traces):
-        order = np.argsort(-(cum_scores[t] + tie_breaker), kind="mergesort")
+        scores_t = cum_scores[t] - np.max(cum_scores[t])
+        order = np.argsort(-(scores_t + tie_breaker), kind="mergesort")
         ranks[t] = float(np.where(order == true_key_byte)[0][0])
 
     return ranks
