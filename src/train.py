@@ -76,10 +76,12 @@ def main() -> None:
     dataset_tag = Path(args.h5_path).stem
     run_name = args.run_name or f"{args.model}_{dataset_tag}_shift{args.max_shift}_seed{args.seed}"
 
+    num_classes = 256 if args.leakage_model == "id" else 9
+
     X_prof, Y_prof, X_attack, Y_attack, plt_attack, real_key = load_ascad(
         h5_path=args.h5_path,
         target_byte=args.target_byte,
-        leakage_model="id",  # Model çıkışı her zaman 256 sınıf (S-Box bayt) üzerinden eğitilir
+        leakage_model=args.leakage_model,
     )
 
     if args.max_prof_samples is not None:
@@ -117,7 +119,7 @@ def main() -> None:
         X_attack_in = reshape_for_cnn(X_attack_s)
         model = build_cnn_best(
             input_shape=X_tr_in.shape[1:],
-            num_classes=256,
+            num_classes=num_classes,
             learning_rate=args.lr,
         )
     else:
@@ -126,7 +128,7 @@ def main() -> None:
         X_attack_in = flatten_for_mlp(X_attack_s)
         model = build_mlp_best(
             input_shape=X_tr_in.shape[1:],
-            num_classes=256,
+            num_classes=num_classes,
             learning_rate=args.lr,
         )
 
