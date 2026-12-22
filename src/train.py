@@ -75,6 +75,10 @@ def save_rank_plot(mean_ranks: np.ndarray, std_ranks: np.ndarray, out_png: Path,
 def main() -> None:
     args = parse_args()
     set_global_seed(args.seed)
+    parser.add_argument("--mixed-precision", action="store_true", help="GPU'da mixed_float16 etkinleştir")
+
+    if args.mixed_precision:
+    tf.keras.mixed_precision.set_global_policy("mixed_float16")
 
     dataset_tag = Path(args.h5_path).stem
     run_name = args.run_name or f"{args.model}_{dataset_tag}_shift{args.max_shift}_seed{args.seed}"
