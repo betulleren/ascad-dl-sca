@@ -37,6 +37,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--epochs", type=int, default=50)
     parser.add_argument("--batch-size", type=int, default=200)
     parser.add_argument("--lr", type=float, default=1e-5)
+    parser.add_argument("--dense-units", type=int, default=4096, help="CNN_best Dense katman nöron sayısı")
+    parser.add_argument("--dropout-rate", type=float, default=0.0, help="CNN_best Dense katmanları arası Dropout oranı")
+    parser.add_argument("--cnn-batchnorm", action="store_true", help="CNN_best Conv1D bloklarında BatchNormalization kullan")
+    parser.add_argument("--mixed-precision", action="store_true", help="GPU'da mixed_float16 etkinleştir")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--max-traces", type=int, default=2000, help="Key Rank eğrisinde değerlendirilecek saldırı izi sayısı")
     parser.add_argument("--n-attacks", type=int, default=50, help="Ortalama Key Rank için rastgele saldırı tekrarı")
@@ -72,6 +76,9 @@ def save_rank_plot(mean_ranks: np.ndarray, std_ranks: np.ndarray, out_png: Path,
 def main() -> None:
     args = parse_args()
     set_global_seed(args.seed)
+
+    if args.mixed_precision:
+        tf.keras.mixed_precision.set_global_policy("mixed_float16")
 
     dataset_tag = Path(args.h5_path).stem
     run_name = args.run_name or f"{args.model}_{dataset_tag}_shift{args.max_shift}_seed{args.seed}"
@@ -112,7 +119,7 @@ def main() -> None:
     if args.max_shift > 0:
         X_tr_s = random_shift_traces(X_tr_s, max_shift=args.max_shift, seed=args.seed, pad_mode="edge")
 
-    # Model mimarisine göre giriş şekillendirme
+      # Model mimarisine göre giriş şekillendirme
     if args.model == "cnn_best":
         X_tr_in = reshape_for_cnn(X_tr_s)
         X_val_in = reshape_for_cnn(X_val_s)
@@ -121,6 +128,9 @@ def main() -> None:
             input_shape=X_tr_in.shape[1:],
             num_classes=num_classes,
             learning_rate=args.lr,
+            dense_units=args.dense_units,
+            dropout_rate=args.dropout_rate,
+            use_batchnorm=args.cnn_batchnorm,
         )
     else:
         X_tr_in = flatten_for_mlp(X_tr_s)
