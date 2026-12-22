@@ -40,34 +40,31 @@ def build_cnn_best(
     input_shape: Tuple[int, int] = (700, 1),
     num_classes: int = 256,
     learning_rate: float = 1e-5,
+    dense_units: int = 4096,
+    dropout_rate: float = 0.0,
+    use_batchnorm: bool = False,
 ) -> tf.keras.Model:
-    """
-    Referans makaledeki (Benadjila et al., 2018) 1D-CNN mimarisi:
-    5 adet (Conv1D + AveragePooling1D) bloğu [64, 128, 256, 512, 512] +
-    2 adet 4096 nöronlu Dense katmanı + Softmax çıkış katmanı.
-    """
     inputs = layers.Input(shape=input_shape)
     x = inputs
 
-    filters_list = [64, 128, 256, 512, 512]
-    for filters in filters_list:
-        x = layers.Conv1D(
-            filters=filters,
-            kernel_size=11,
-            padding="same",
-            activation="relu",
-        )(x)
+    for filters in [64, 128, 256, 512, 512]:
+        x = layers.Conv1D(filters=filters, kernel_size=11, padding="same", activation="relu")(x)
+        if use_batchnorm:
+            x = layers.BatchNormalization()(x)
         x = layers.AveragePooling1D(pool_size=2, strides=2, padding="valid")(x)
 
     x = layers.Flatten()(x)
-    x = layers.Dense(4096, activation="relu")(x)
-    x = layers.Dense(4096, activation="relu")(x)
-    outputs = layers.Dense(num_classes, activation="softmax")(x)
+    x = layers.Dense(dense_units, activation="relu")(x)
+    if dropout_rate > 0:
+        x = layers.Dropout(dropout_rate)(x)
+    x = layers.Dense(dense_units, activation="relu")(x)
+    if dropout_rate > 0:
+        x = layers.Dropout(dropout_rate)(x)
+    outputs = layers.Dense(num_classes, activation="softmax", dtype="float32")(x)
 
     model = models.Model(inputs=inputs, outputs=outputs, name="CNN_best")
-    optimizer = optimizers.RMSprop(learning_rate=learning_rate)
     model.compile(
-        optimizer=optimizer,
+        optimizer=optimizers.RMSprop(learning_rate=learning_rate),
         loss="sparse_categorical_crossentropy",
         metrics=["accuracy"],
     )
