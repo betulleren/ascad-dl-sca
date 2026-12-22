@@ -40,6 +40,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dense-units", type=int, default=4096, help="CNN_best Dense katman nöron sayısı")
     parser.add_argument("--dropout-rate", type=float, default=0.0, help="CNN_best Dense katmanları arası Dropout oranı")
     parser.add_argument("--cnn-batchnorm", action="store_true", help="CNN_best Conv1D bloklarında BatchNormalization kullan")
+    parser.add_argument("--mixed-precision", action="store_true", help="GPU'da mixed_float16 etkinleştir")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--max-traces", type=int, default=2000, help="Key Rank eğrisinde değerlendirilecek saldırı izi sayısı")
     parser.add_argument("--n-attacks", type=int, default=50, help="Ortalama Key Rank için rastgele saldırı tekrarı")
